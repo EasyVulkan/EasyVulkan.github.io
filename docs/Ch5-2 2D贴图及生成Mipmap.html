@@ -828,7 +828,7 @@
         <span class="kw">for</span> (<span class="type">uint32_t</span> i = 1; i &lt; <span class="par">mipLevelCount</span>; i++) {
             <span class="type">VkOffset3D</span> mipmapExtent_src = MipmapExtent(<span class="par">imageExtent</span>, i - 1);
             <span class="type">VkOffset3D</span> mipmapExtent_dst = MipmapExtent(<span class="par">imageExtent</span>, i);
-            <span class="kw">for</span> (<span class="type">uint32_t</span> j = 1; j &lt; <span class="par">layerCount</span>; j++)
+            <span class="kw">for</span> (<span class="type">uint32_t</span> j = 0; j &lt; <span class="par">layerCount</span>; j++)
                 regions[j] = {
                     { <span class="enum">VK_IMAGE_ASPECT_COLOR_BIT</span>, i - 1, j, 1 },
                     { {}, mipmapExtent_src },

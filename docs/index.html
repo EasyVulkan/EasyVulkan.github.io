@@ -278,6 +278,14 @@
 <ul>
     <li>
         <p>
+            26.12.05 <a class="reference internal" href="Ch5-2%202D%E8%B4%B4%E5%9B%BE%E5%8F%8A%E7%94%9F%E6%88%90Mipmap.html#cmdgeneratemipmap2d">Ch5-2</a>中有行代码 <code><span class="kw">for</span> (<span class="type">uint32_t</span> j = 1; j &lt; <span class="par">layerCount</span>; j++)</code> 写错了循环范围，<span class="var">j</span>应该从0开始。
+            <br>
+                项目中的代码没有问题，是教程中的复制粘贴错误（居然一直没人发现……）。
+        </p>
+    </li>
+<br>
+    <li>
+        <p>
             26.08.10 将各个Vulkan对象封装类中的析构器内容，移出至一个成员函数<span class="fn">Destroy</span>()，以<strong>避免</strong>在需要<strong>显式</strong>销毁对象时<strong>调用析构器</strong>（可以显式调用析构器，但有<a class="reference internal" href="Ch1-4%20%E5%88%9B%E5%BB%BA%E4%BA%A4%E6%8D%A2%E9%93%BE.html#placement_new">注意事项</a>）。
         </p>
     </li>
