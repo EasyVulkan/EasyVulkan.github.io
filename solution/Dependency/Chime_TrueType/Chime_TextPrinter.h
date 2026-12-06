@@ -529,6 +529,8 @@ protected:
 					ttfLoader_imageless::RasterizeGlyph(
 						glyfData, pVertex->glyphIndex, pVertex->scale, fontHeight, subpixelPositionX, subpixelPositionY,
 						points, tessellatedPoints, rasterizer, pixels, imageWidth, imageHeight);
+					if (pixels.empty())
+						continue;
 					int32_t _left = int32_t(std::floor(left));
 					int32_t _top = int32_t(std::floor(top));
 					uint32_t offsetX = std::max(_left, 0);
