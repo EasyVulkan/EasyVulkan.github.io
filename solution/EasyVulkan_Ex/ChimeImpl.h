@@ -249,7 +249,7 @@ public:
 		struct _textPrinter : textPrinter {
 			using textPrinter::vertices;
 		};
-		vertexBuffer* pBack = UpdateBuffer_Internal(static_cast<const _textPrinter&>(textPrinter).vertices.data(), sizeof(characterVertex) * textPrinter.VertexCount());
+		vertexBuffer* pBack = UpdateBuffer_Internal((textPrinter.*&_textPrinter::vertices).data(), sizeof(characterVertex) * textPrinter.VertexCount());
 		if (pNext)
 			if (pBack != this) {
 				uint8_t temp[sizeof(vertexBuffer)];

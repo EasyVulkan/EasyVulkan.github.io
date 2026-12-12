@@ -710,9 +710,11 @@ namespace easyVulkan {
 				using texture::imageView;
 				using texture::imageMemory;
 				using texture2d::extent;
-			}*pTexture;
-			pTexture = static_cast<texture2d_local*>(&texture);
-			pTexture->extent = extent;
+			};
+			auto ImageViewOf = [](texture2d& texture)->auto& { return texture.*&texture2d_local::imageView; };
+			auto ImageMemoryOf = [](texture2d& texture)->auto& { return texture.*&texture2d_local::imageMemory; };
+			auto ExtentOf = [](texture2d& texture)->auto& { return texture.*&texture2d_local::extent; };
+			ExtentOf(texture) = extent;
 			//Create imageMemory
 			uint32_t mipLevelCount = generateMipmap ? texture::CalculateMipLevelCount(extent) : 1;
 			VkImageCreateInfo imageCreateInfo = {
@@ -724,14 +726,14 @@ namespace easyVulkan {
 				.samples = VK_SAMPLE_COUNT_1_BIT,
 				.usage = VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT
 			};
-			pTexture->imageMemory.Create(imageCreateInfo, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
-			VkImage image = pTexture->imageMemory.Image();
+			ImageMemoryOf(texture).Create(imageCreateInfo, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+			VkImage image = ImageMemoryOf(texture).Image();
 			//Create framebuffer
-			pTexture->imageView.Create(image, VK_IMAGE_VIEW_TYPE_2D, format_final, { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 });
+			ImageViewOf(texture).Create(image, VK_IMAGE_VIEW_TYPE_2D, format_final, { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 });
 			VkFramebufferCreateInfo framebufferCreateInfo = {
 				.renderPass = renderPass,
 				.attachmentCount = 1,
-				.pAttachments = pTexture->imageView.Address(),
+				.pAttachments = ImageViewOf(texture).Address(),
 				.width = extent.width,
 				.height = extent.height,
 				.layers = 1
@@ -772,8 +774,8 @@ namespace easyVulkan {
 				stagingBuffer::UnmapMemory_MainThread();
 			//Create imageView if necessary
 			if (mipLevelCount > 1)
-				pTexture->imageView.Destroy(),
-				pTexture->imageView.Create(image, VK_IMAGE_VIEW_TYPE_2D, format_final, { VK_IMAGE_ASPECT_COLOR_BIT, 0, mipLevelCount, 0, 1 });
+				ImageViewOf(texture).Destroy(),
+				ImageViewOf(texture).Create(image, VK_IMAGE_VIEW_TYPE_2D, format_final, { VK_IMAGE_ASPECT_COLOR_BIT, 0, mipLevelCount, 0, 1 });
 			return texture;
 		}
 		//Non-const Function

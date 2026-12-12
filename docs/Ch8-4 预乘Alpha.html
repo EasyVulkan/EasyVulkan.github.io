@@ -917,15 +917,17 @@ pipelineCiPack.colorBlendAttachmentStates.<span class="fn">emplace_back</span>(
     <span class="kw">using</span> <span class="type">texture</span>::imageView;
     <span class="kw">using</span> <span class="type">texture</span>::imageMemory;
     <span class="kw">using</span> <span class="type">texture2d</span>::extent;
-}*pTexture;
-pTexture = <span class="kw">static_cast</span>&lt;<span class="type">texture2d_local</span>*&gt;(&amp;texture);
+};
+<span class="kw">auto</span> ImageViewOf = [](<span class="type">texture2d</span>&amp; <span class="par">texture</span>)-&gt;<span class="kw">auto</span>&amp; { <span class="kw">return</span> <span class="par">texture</span>.*&amp;<span class="type">texture2d_local</span>::imageView; };
+<span class="kw">auto</span> ImageMemoryOf = [](<span class="type">texture2d</span>&amp; <span class="par">texture</span>)-&gt;<span class="kw">auto</span>&amp; { <span class="kw">return</span> <span class="par">texture</span>.*&amp;<span class="type">texture2d_local</span>::imageMemory; };
+<span class="kw">auto</span> ExtentOf = [](<span class="type">texture2d</span>&amp; <span class="par">texture</span>)-&gt;<span class="kw">auto</span>&amp; { <span class="kw">return</span> <span class="par">texture</span>.*&amp;<span class="type">texture2d_local</span>::extent; };
 </pre>
 <ul>
     <li>
         <p>
             在派生类中用<code><span class="kw">using</span> <span class="type">基类名</span>::成员名;</code>重设成员的访问级别为前一个访问修饰符指定的级别，若要重设到类或结构体的默认访问级别，可省略访问修饰符。
             <br>
-            然后将基类的指针转到派生类的指针，通过派生类的指针来访问需访问的成员（或转引用，通过派生类的引用访问）。
+            然后通过派生类的成员指针<code>&amp;<span class="type">派生类名</span>::成员名</code>来访问所需访问的成员。
         </p>
     </li>
     <li>
@@ -940,7 +942,7 @@ pTexture = <span class="kw">static_cast</span>&lt;<span class="type">texture2d_l
     将图像的大小写入到<span class="var">texture.extent</span>：
 </p>
 <pre class="code">
-pTexture-&gt;extent = <span class="par">extent</span>;
+ExtentOf(texture) = <span class="par">extent</span>;
 </pre>
 <p>
     创建<span class="var">texture.imageMemory</span>：
@@ -956,20 +958,20 @@ pTexture-&gt;extent = <span class="par">extent</span>;
     .samples = <span class="enum">VK_SAMPLE_COUNT_1_BIT</span>,
     .usage = <span class="enum">VK_IMAGE_USAGE_TRANSFER_SRC_BIT</span> | <span class="enum">VK_IMAGE_USAGE_TRANSFER_DST_BIT</span> | <span class="enum">VK_IMAGE_USAGE_SAMPLED_BIT</span> | <span class="enum">VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT</span>
 };
-pTexture-&gt;imageMemory.<span class="fn">Create</span>(imageCreateInfo, <span class="enum">VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT</span>);
+ImageMemoryOf(texture).<span class="fn">Create</span>(imageCreateInfo, <span class="enum">VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT</span>);
 
 <span class="cmt">//这个handle之后要用5次，先存到变量以简化之后的书写</span>
-<span class="type">VkImage</span> image = pTexture-&gt;imageMemory.<span class="fn">Image</span>();
+<span class="type">VkImage</span> image = ImageMemoryOf(texture).<span class="fn">Image</span>();
 </pre>
 <p>
     创建只有一个mip等级的<span class="var">texture.imageView</span>（帧缓冲所用的图像视图必须只有一个mip级别），然后创建帧缓冲：
 </p>
 <pre class="code">
-pTexture-&gt;imageView.<span class="fn">Create</span>(image, <span class="enum">VK_IMAGE_VIEW_TYPE_2D</span>, format_final, { <span class="enum">VK_IMAGE_ASPECT_COLOR_BIT</span>, 0, 1, 0, 1 });
+ImageViewOf(texture).<span class="fn">Create</span>(image, <span class="enum">VK_IMAGE_VIEW_TYPE_2D</span>, format_final, { <span class="enum">VK_IMAGE_ASPECT_COLOR_BIT</span>, 0, 1, 0, 1 });
 <span class="type">VkFramebufferCreateInfo</span> framebufferCreateInfo = {
     .renderPass = renderPass,
     .attachmentCount = 1,
-    .pAttachments = pTexture-&gt;imageView.<span class="fn">Address</span>(),
+    .pAttachments = ImageViewOf(texture).<span class="fn">Address</span>(),
     .width = <span class="par">extent</span>.width,
     .height = <span class="par">extent</span>.height,
     .layers = 1
@@ -1155,8 +1157,8 @@ commandBuffer.<span class="fn">End</span>();
     <span class="type">stagingBuffer</span>::<span class="sfn">UnmapMemory_MainThread</span>();
 <span class="cmt">//创建image view</span>
 <span class="kw">if</span> (mipLevelCount &gt; 1)
-    pTexture-&gt;imageView.<span class="fn">Destroy</span>(),
-    pTexture-&gt;imageView.<span class="fn">Create</span>(image, <span class="enum">VK_IMAGE_VIEW_TYPE_2D</span>, format_final, { <span class="enum">VK_IMAGE_ASPECT_COLOR_BIT</span>, 0, mipLevelCount, 0, 1 });
+    ImageViewOf(texture).<span class="fn">Destroy</span>(),
+    ImageViewOf(texture).<span class="fn">Create</span>(image, <span class="enum">VK_IMAGE_VIEW_TYPE_2D</span>, format_final, { <span class="enum">VK_IMAGE_ASPECT_COLOR_BIT</span>, 0, mipLevelCount, 0, 1 });
 </pre>
 <p>
     对代码进行整理，最后整个函数如下：
@@ -1176,9 +1178,11 @@ commandBuffer.<span class="fn">End</span>();
         <span class="kw">using</span> <span class="type">texture</span>::imageView;
         <span class="kw">using</span> <span class="type">texture</span>::imageMemory;
         <span class="kw">using</span> <span class="type">texture2d</span>::extent;
-    }*pTexture;
-    pTexture = <span class="kw">static_cast</span>&lt;<span class="type">texture2d_local</span>*&gt;(&amp;texture);
-    pTexture-&gt;extent = <span class="par">extent</span>;
+    };
+    <span class="kw">auto</span> ImageViewOf = [](<span class="type">texture2d</span>&amp; <span class="par">texture</span>)-&gt;<span class="kw">auto</span>&amp; { <span class="kw">return</span> <span class="par">texture</span>.*&amp;<span class="type">texture2d_local</span>::imageView; };
+    <span class="kw">auto</span> ImageMemoryOf = [](<span class="type">texture2d</span>&amp; <span class="par">texture</span>)-&gt;<span class="kw">auto</span>&amp; { <span class="kw">return</span> <span class="par">texture</span>.*&amp;<span class="type">texture2d_local</span>::imageMemory; };
+    <span class="kw">auto</span> ExtentOf = [](<span class="type">texture2d</span>&amp; <span class="par">texture</span>)-&gt;<span class="kw">auto</span>&amp; { <span class="kw">return</span> <span class="par">texture</span>.*&amp;<span class="type">texture2d_local</span>::extent; };
+    ExtentOf(texture) = <span class="par">extent</span>;
     <span class="cmt">//创建imameMemory</span>
     <span class="type">uint32_t</span> mipLevelCount = <span class="par">generateMipmap</span> ? <span class="type">texture</span>::<span class="sfn">CalculateMipLevelCount</span>(<span class="par">extent</span>) : 1;
     <span class="type">VkImageCreateInfo</span> imageCreateInfo = {
@@ -1190,14 +1194,14 @@ commandBuffer.<span class="fn">End</span>();
         .samples = <span class="enum">VK_SAMPLE_COUNT_1_BIT</span>,
         .usage = <span class="enum">VK_IMAGE_USAGE_TRANSFER_SRC_BIT</span> | <span class="enum">VK_IMAGE_USAGE_TRANSFER_DST_BIT</span> | <span class="enum">VK_IMAGE_USAGE_SAMPLED_BIT</span> | <span class="enum">VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT</span>
     };
-    pTexture-&gt;imageMemory.<span class="fn">Create</span>(imageCreateInfo, <span class="enum">VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT</span>);
-    <span class="type">VkImage</span> image = pTexture-&gt;imageMemory.<span class="fn">Image</span>();
+    ImageMemoryOf(texture).<span class="fn">Create</span>(imageCreateInfo, <span class="enum">VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT</span>);
+    <span class="type">VkImage</span> image = ImageMemoryOf(texture).<span class="fn">Image</span>();
     <span class="cmt">//创建帧缓冲</span>
-    pTexture-&gt;imageView.<span class="fn">Create</span>(image, <span class="enum">VK_IMAGE_VIEW_TYPE_2D</span>, format_final, { <span class="enum">VK_IMAGE_ASPECT_COLOR_BIT</span>, 0, 1, 0, 1 });
+    ImageViewOf(texture).<span class="fn">Create</span>(image, <span class="enum">VK_IMAGE_VIEW_TYPE_2D</span>, format_final, { <span class="enum">VK_IMAGE_ASPECT_COLOR_BIT</span>, 0, 1, 0, 1 });
     <span class="type">VkFramebufferCreateInfo</span> framebufferCreateInfo = {
         .renderPass = renderPass,
         .attachmentCount = 1,
-        .pAttachments = pTexture-&gt;imageView.<span class="fn">Address</span>(),
+        .pAttachments = ImageViewOf(texture).<span class="fn">Address</span>(),
         .width = <span class="par">extent</span>.width,
         .height = <span class="par">extent</span>.height,
         .layers = 1
@@ -1238,8 +1242,8 @@ commandBuffer.<span class="fn">End</span>();
         <span class="type">stagingBuffer</span>::<span class="sfn">UnmapMemory_MainThread</span>();
     <span class="cmt">//创建image view</span>
     <span class="kw">if</span> (mipLevelCount &gt; 1)
-        pTexture-&gt;imageView.<span class="fn">Destroy</span>(),
-        pTexture-&gt;imageView.<span class="fn">Create</span>(image, <span class="enum">VK_IMAGE_VIEW_TYPE_2D</span>, format_final, { <span class="enum">VK_IMAGE_ASPECT_COLOR_BIT</span>, 0, mipLevelCount, 0, 1 });
+        ImageViewOf(texture).<span class="fn">Destroy</span>(),
+        ImageViewOf(texture).<span class="fn">Create</span>(image, <span class="enum">VK_IMAGE_VIEW_TYPE_2D</span>, format_final, { <span class="enum">VK_IMAGE_ASPECT_COLOR_BIT</span>, 0, mipLevelCount, 0, 1 });
     <span class="kw">return</span> texture;
 }
 </pre>
